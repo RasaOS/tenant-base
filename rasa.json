@@ -1,0 +1,44 @@
+{
+  "$schema": "https://rasa-os.github.io/schema/rasa.schema.v1.json",
+  "contract_version": "1.4.0",
+  "name": "rasa.tenant.base",
+  "version": "0.1.0",
+  "kind": "tenant",
+  "nature": "brain",
+  "aliases": [
+    "tenant-base"
+  ],
+  "description": "RasaOS · Tenant · Base. The generic RasaOS tenant every RasaOS install starts from: the folder a new deployment gets at /rasa/app (or anywhere on a host), ready to use. It installs the tenant brain (rasa.tenant.core), the universal brain layer (rasa.core) and the everyday modules (tasks, notes, files) at pinned versions with one command (bin/setup), and lays down the structure an agent needs on day one: AGENTS.md, CLAUDE.md, work/, inbox/, and the .rasa/ substrate. rasa.recipe.rasaos names it as its project template.",
+  "source": {
+    "repo": "https://github.com/RasaOS/tenant-base",
+    "branch": "main"
+  },
+  "tier": "Free",
+  "capabilities": [
+    "tenant.base"
+  ],
+  "permissions": [
+    "fs:write",
+    "shell:exec"
+  ],
+  "requires": {
+    "elements": [
+      { "name": "rasa.tenant.core", "tag": "v1.4.1" },
+      { "name": "rasa.module.tasks", "tag": "v1.0.0" },
+      { "name": "rasa.module.notes", "tag": "v0.2.0" },
+      { "name": "rasa.module.files", "tag": "v0.1.0" },
+      { "name": "rasa.core", "commit": "228275d240f0cac09e5a9da7606edba3d7ff27a7" }
+    ]
+  },
+  "tenant": {
+    "purpose": "rasaos-base",
+    "deployment_target": "kernel /rasa/app, or any folder on a host",
+    "owner": "the person running this deployment"
+  },
+  "rasa": {
+    "role": "base-tenant",
+    "template": true,
+    "corpora": [],
+    "note": "A tenant is an instance: copy this repo (the recipe's project.template does it at install), then run bin/setup to install the brain. After that the copy is the person's: rename it in rasa.json (<publisher>.tenant.<id>) and add domains to requires.elements. Order in requires.elements is install order; rasa.core goes last so its universal skills win over older Elements' copies (SA-036 SC-001). rasa.core is pinned by commit until core v0.6.0 is tagged."
+  }
+}

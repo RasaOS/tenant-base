@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""bin/setup — install this tenant's Elements at their pins, so the folder is usable immediately.
+
+  bin/setup [--target DIR] [--only NAME]… [--dry-run]
+
+Reads rasa.json requires.elements[] (each pinned by `tag` or `commit`), fetches each
+Element from github.com/RasaOS/<repo> into a temp dir, and installs it into the
+target (default: this tenant's folder) with rasa.core's reference bin/init (SA-036
+SC-006). Every Element installs the same way whatever installer it shipped with.
+Install order is the order in requires.elements[]; keep rasa.core last so its
+universal skills win over older Elements' copies.
+
+Repo names come from the dotted name: rasa.module.files → module-files,
+rasa.core → core. Set RASA_ORG_URL to fetch from somewhere else (a mirror, a local
+folder of clones: <dir>/<repo>).
+
+Needs: git, python3, network access to the org (or RASA_ORG_URL).
+Exit: 0 ok · 1 a fetch or install failed · 2 usage.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+ORG = os.environ.get("RASA_ORG_URL", "https://github.com/RasaOS").rstrip("/")
+
+
+def repo_of(name):
+    parts = name.split(".")
+    if parts[0] != "rasa" or len(parts) < 2:
+        sys.exit(f"setup: {name} is not a first-party rasa.* Element; add its repo by hand")
+    return "-".join(parts[1:])
+
+
+def git(*args, cwd=None):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else "git failed")
+    return r.stdout.strip()
+
+
+def fetch(name, entry, into):
+    repo = repo_of(name)
+    ref = entry.get("tag") or entry.get("commit")
+    if not ref:
+        raise RuntimeError(f"{name} has no tag or commit pin")
+    d = os.path.join(into, repo)
+    os.makedirs(d)
+    git("init", "-q", d)
+    git("remote", "add", "origin", f"{ORG}/{repo}", cwd=d)
+    want = f"refs/tags/{ref}" if entry.get("tag") else ref
+    git("fetch", "-q", "--depth", "1", "origin", want, cwd=d)
+    git("-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD", cwd=d)
+    return d, ref
+
+
+def main(argv):
+    sys.stdout.reconfigure(line_buffering=True)  # keep our lines in order with the installers' output
+    target, only, dry = HERE, [], "--dry-run" in argv
+    it = iter(argv)
+    for a in it:
+        if a == "--target":
+            target = os.path.abspath(next(it, "") or sys.exit("setup: --target needs a folder"))
+        elif a == "--only":
+            only.append(next(it, "") or sys.exit("setup: --only needs a name"))
+        elif a in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        elif a != "--dry-run":
+            print(f"setup: unknown argument {a}", file=sys.stderr)
+            return 2
+    m = json.load(open(os.path.join(HERE, "rasa.json"), encoding="utf-8"))
+    entries = [e for e in (m.get("requires") or {}).get("elements", []) if not only or e["name"] in only]
+    if not any(e["name"] == "rasa.core" for e in m["requires"]["elements"]):
+        sys.exit("setup: requires.elements has no rasa.core; every tenant needs the brain layer")
+    print(f"→ {m['name']} {m['version']}: installing {len(entries)} Element(s) into {target}")
+    for e in entries:
+        print(f"  {e['name']:<22} {e.get('tag') or e.get('commit', '')[:12]:<14} {ORG}/{repo_of(e['name'])}")
+    if dry:
+        return 0
+    os.makedirs(target, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="rasa-setup-")
+    try:
+        fetched = {}
+        core_entry = next(e for e in m["requires"]["elements"] if e["name"] == "rasa.core")
+        for e in entries + ([] if any(x["name"] == "rasa.core" for x in entries) else [core_entry]):
+            try:
+                fetched[e["name"]] = fetch(e["name"], e, tmp)
+            except (RuntimeError, OSError) as err:
+                print(f"✗ fetch {e['name']}: {err}", file=sys.stderr)
+                return 1
+        core_init = os.path.join(fetched["rasa.core"][0], "bin", "init")
+        failed = []
+        for e in entries:
+            d, ref = fetched[e["name"]]
+            if e["name"] != "rasa.core":  # one installer for all: rasa.core's reference bin/init
+                os.makedirs(os.path.join(d, "bin"), exist_ok=True)
+                shutil.copy2(core_init, os.path.join(d, "bin", "init"))
+            r = subprocess.run(["bash", os.path.join(d, "bin", "init"), target], capture_output=True, text=True)
+            last = [l for l in r.stdout.splitlines() if l.strip()][-1:] or [r.stderr.strip()]
+            mark = "✓" if r.returncode == 0 else "✗"
+            print(f"  {mark} {e['name']} @ {ref[:12]} — {last[0].strip()}")
+            if r.returncode != 0:
+                failed.append(e["name"])
+                print(r.stderr.strip(), file=sys.stderr)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    rasa = os.path.join(target, ".rasa", "bin", "rasa")
+    if os.path.isfile(rasa):
+        subprocess.run([sys.executable, rasa, "--root", target, "check"])
+    if failed:
+        print(f"✗ {len(failed)} install(s) failed: {', '.join(failed)}", file=sys.stderr)
+        return 1
+    print("\n✓ ready. Next: fill .rasa/deployment.md · run files-setup · .rasa/bin/rasa hooks install")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

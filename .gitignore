@@ -1,0 +1,5 @@
+.DS_Store
+.rasa/kit/
+.rasa/corpora/
+.rasa/log/
+.rasa/local/corpora/*/data/
