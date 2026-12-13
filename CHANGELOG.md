@@ -1,5 +1,9 @@
 # Changelog — tenant-base
 
+## 0.1.1 — 2026-12-12
+
+- Pins moved to released tags: `rasa.core` v0.6.0 (was commit `228275d`) and `rasa.tenant.core` v1.5.0 (corpus-ready, `nature`).
+
 ## 0.1.0 — 2026-12-12
 
 First release: the generic RasaOS tenant, which `rasa.recipe.rasaos` always

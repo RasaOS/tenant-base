@@ -1,6 +1,6 @@
 # tenant-base
 
-**Version:** 0.1.0 · `rasa.tenant.base` · public
+**Version:** 0.1.1 · `rasa.tenant.base` · public
 
 The generic **RasaOS tenant**: the folder every RasaOS install starts from,
 ready to use the moment it lands. `rasa.recipe.rasaos` makes it the
@@ -14,11 +14,11 @@ bin/setup                        # installs the pinned Elements below (≈5 s)
 
 | Installed | Pin | What it gives you |
 |---|---|---|
-| `rasa.tenant.core` | v1.4.1 | the tenant brain |
+| `rasa.tenant.core` | v1.5.0 | the tenant brain |
 | `rasa.module.tasks` | v1.0.0 | `/task`, `/backlog`, `/roadmap` |
 | `rasa.module.notes` | v0.2.0 | `/note`, `/decide` |
 | `rasa.module.files` | v0.1.0 | `/search` for files, `files-setup`, `files-manage` |
-| `rasa.core` | `228275d` (→ v0.6.0 once tagged) | `.rasa/`, the `rasa` CLI, `/sync` `/promote` `/whoami` `/scaffold` `/codify` `/flow` |
+| `rasa.core` | v0.6.0 | `.rasa/`, the `rasa` CLI, `/sync` `/promote` `/whoami` `/scaffold` `/codify` `/flow` |
 
 Structure on day one: `AGENTS.md` (the contract every agent reads),
 `CLAUDE.md`, `work/` (projects and repos), `inbox/` (to be sorted), and the
