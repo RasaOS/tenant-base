@@ -1,5 +1,10 @@
 # Changelog — tenant-base
 
+## Unreleased
+
+- `install.sh`: the one-line install (`curl … | sh`). It clones this tenant at a released tag (default v0.1.1) into a new folder, re-inits git and runs `bin/setup`. The script is not part of the tenant; it deletes itself from the copy. Tested end to end: 5 Elements, `rasa check` 0 errors.
+- README: the one-liner, and a "find a file by describing it" demo.
+
 ## 0.1.1 — 2026-12-12
 
 - Pins moved to released tags: `rasa.core` v0.6.0 (was commit `228275d`) and `rasa.tenant.core` v1.5.0 (corpus-ready, `nature`).

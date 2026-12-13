@@ -7,10 +7,37 @@ ready to use the moment it lands. `rasa.recipe.rasaos` makes it the
 deployment's project at `/rasa/app`; on a plain host, copy it anywhere.
 
 ```sh
+curl -fsSL https://raw.githubusercontent.com/RasaOS/tenant-base/main/install.sh | sh
+```
+
+That clones this tenant at its released tag into `./rasa-tenant` (or the folder
+you pass: `| sh -s -- ~/work/brain`), makes it a fresh git repo of your own, and
+installs the pinned Elements below. Nothing is written outside that folder.
+Needs `git` and `python3`. Read [`install.sh`](install.sh) first if you like; it
+is 30 lines.
+
+By hand, the same thing:
+
+```sh
 git clone https://github.com/RasaOS/tenant-base my-tenant && cd my-tenant
 rm -rf .git && git init          # it's yours now: a tenant is an instance, not a dependency
 bin/setup                        # installs the pinned Elements below (≈5 s)
 ```
+
+## Try it: find a file by describing it
+
+Open the folder in Claude Code (or any agent that reads `AGENTS.md`) and say
+`run files-setup`. It learns your OS, your drives and which native search
+answers (Spotlight, Windows Search, locate…), asks where each kind of your work
+lives, and builds a private local index. Then:
+
+```text
+/search there's a document about a medical review from 2006
+```
+
+It runs the index, the platform's own search and name search together, ranks
+by agreement, date and what you've confirmed before, and shows the best
+matches with why each one matched. The index never leaves your machine.
 
 | Installed | Pin | What it gives you |
 |---|---|---|
